@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>黑馬練習本｜讀書會延伸練習</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --mint:#EAF6F3;
+    --mint-deep:#DCEEE8;
+    --navy:#1B2430;
+    --navy-soft:#2E3B4E;
+    --gold:#C4953A;
+    --gold-soft:#E9D5AC;
+    --paper:#FFFFFF;
+    --ink-faint:#7C8894;
+    --line:#D9E6E1;
+    --shadow: 0 8px 30px rgba(27,36,48,0.08);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--mint);
+    color:var(--navy);
+    font-family:'Noto Sans TC', sans-serif;
+    min-height:100vh;
+    line-height:1.6;
+  }
+  h1,h2,h3,.serif{font-family:'Noto Serif TC', serif;}
+  .app{max-width:720px;margin:0 auto;padding:28px 20px 90px;}
+  .hidden{display:none !important;}
+
+  /* --- 足跡路徑（品牌簽名元素） --- */
+  .trail{display:flex;align-items:center;justify-content:center;gap:6px;margin:18px 0 30px;}
+  .trail-dot{width:9px;height:9px;border-radius:50%;background:var(--line);transition:.3s;}
+  .trail-dot.done{background:var(--gold);}
+  .trail-dot.active{background:var(--navy);transform:scale(1.35);}
+  .trail-line{width:22px;height:2px;background:var(--line);}
+  .trail-line.done{background:var(--gold);}
+
+  /* --- 頂部品牌 --- */
+  .brand{display:flex;align-items:center;gap:12px;margin-bottom:6px;}
+  .brand-mark{width:38px;height:38px;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+  .brand-mark svg{width:20px;height:20px;}
+  .brand-name{font-size:15px;color:var(--ink-faint);letter-spacing:.04em;}
+
+  /* --- 卡片 --- */
+  .card{
+    background:var(--paper);
+    border-radius:18px;
+    padding:26px 24px;
+    box-shadow:var(--shadow);
+    margin-bottom:16px;
+  }
+  .hero{text-align:center;padding:40px 24px;}
+  .hero h1{font-size:30px;margin:14px 0 8px;color:var(--navy);}
+  .hero p.tag{color:var(--gold);font-style:italic;font-size:15px;margin:0 0 22px;}
+  .hero p.desc{color:var(--navy-soft);font-size:15px;max-width:480px;margin:0 auto 26px;}
+
+  .path-row{display:flex;justify-content:center;gap:0;margin:26px 0;flex-wrap:wrap;}
+  .stone{
+    width:70px;text-align:center;position:relative;margin:0 2px;
+  }
+  .stone-icon{
+    width:52px;height:52px;border-radius:50%;background:var(--mint-deep);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 8px;
+    border:2px solid var(--line);
+  }
+  .stone-icon svg{width:24px;height:24px;stroke:var(--navy);}
+  .stone-label{font-size:12px;color:var(--navy-soft);}
+  .stone-connector{width:24px;height:2px;background:var(--line);align-self:center;margin-top:26px;}
+
+  /* --- 按鈕 --- */
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    background:var(--navy);color:#fff;border:none;border-radius:12px;
+    padding:14px 26px;font-size:15px;font-weight:500;cursor:pointer;
+    font-family:'Noto Sans TC', sans-serif;transition:.2s;width:100%;
+  }
+  .btn:hover{background:var(--navy-soft);}
+  .btn:disabled{opacity:.4;cursor:not-allowed;}
+  .btn-gold{background:var(--gold);color:var(--navy);}
+  .btn-gold:hover{background:#d3a34f;}
+  .btn-ghost{background:transparent;color:var(--navy);border:1.5px solid var(--line);}
+  .btn-ghost:hover{background:var(--mint-deep);}
+  .btn-row{display:flex;gap:10px;}
+  .btn-row .btn{width:auto;flex:1;}
+
+  /* --- 表單 --- */
+  input[type=text]{
+    width:100%;padding:13px 14px;border-radius:10px;border:1.5px solid var(--line);
+    font-size:15px;font-family:inherit;margin-bottom:12px;background:#fff;color:var(--navy);
+  }
+  input[type=text]:focus{outline:none;border-color:var(--gold);}
+  label{font-size:13px;color:var(--ink-faint);display:block;margin-bottom:6px;}
+
+  /* --- Dashboard --- */
+  .dash-greeting{font-size:14px;color:var(--ink-faint);margin-bottom:2px;}
+  .dash-name{font-size:22px;margin:0 0 20px;}
+  .module-card{
+    display:flex;align-items:center;gap:16px;background:#fff;border-radius:16px;
+    padding:18px;box-shadow:var(--shadow);margin-bottom:12px;cursor:pointer;
+    border:1.5px solid transparent;transition:.15s;
+  }
+  .module-card:hover{border-color:var(--gold-soft);}
+  .module-icon{
+    width:48px;height:48px;border-radius:12px;background:var(--mint-deep);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .module-icon svg{width:24px;height:24px;stroke:var(--navy);}
+  .module-icon.complete{background:var(--gold-soft);}
+  .module-body{flex:1;min-width:0;}
+  .module-title{font-weight:700;font-size:16px;margin:0 0 3px;}
+  .module-sub{font-size:13px;color:var(--ink-faint);margin:0;}
+  .module-status{font-size:12px;color:var(--gold);white-space:nowrap;}
+  .chevron{color:var(--ink-faint);flex-shrink:0;}
+
+  /* --- 對話介面 --- */
+  .module-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+  .module-header .back{font-size:13px;color:var(--ink-faint);cursor:pointer;display:flex;align-items:center;gap:4px;}
+  .module-header h2{font-size:19px;margin:0;}
+  .chat-scroll{display:flex;flex-direction:column;gap:14px;margin-bottom:16px;}
+  .bubble{max-width:86%;padding:13px 16px;border-radius:16px;font-size:14.5px;white-space:pre-wrap;}
+  .bubble.ai{background:#fff;border:1.5px solid var(--line);align-self:flex-start;border-bottom-left-radius:4px;}
+  .bubble.user{background:var(--navy);color:#fff;align-self:flex-end;border-bottom-right-radius:4px;}
+  .bubble.thinking{color:var(--ink-faint);font-style:italic;}
+  .chat-input-row{display:flex;gap:8px;position:sticky;bottom:14px;}
+  .chat-input-row textarea{
+    flex:1;padding:13px 14px;border-radius:12px;border:1.5px solid var(--line);
+    font-size:14.5px;font-family:inherit;resize:none;background:#fff;color:var(--navy);
+    box-shadow:var(--shadow);
+  }
+  .chat-input-row textarea:focus{outline:none;border-color:var(--gold);}
+  .send-btn{
+    width:48px;height:48px;border-radius:12px;background:var(--navy);border:none;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;
+    box-shadow:var(--shadow);
+  }
+  .send-btn:disabled{opacity:.4;}
+  .send-btn svg{width:20px;height:20px;stroke:#fff;}
+
+  /* --- 共鳴確認卡 --- */
+  .summary-card{
+    background:linear-gradient(180deg,#fff, var(--mint-deep));
+    border:1.5px solid var(--gold-soft);border-radius:16px;padding:20px;margin-top:6px;
+  }
+  .summary-card h3{margin:0 0 10px;font-size:16px;}
+  .summary-card ul{margin:0 0 14px;padding-left:20px;}
+  .summary-card li{margin-bottom:6px;font-size:14.5px;}
+  .resonance-row{display:flex;gap:8px;}
+  .resonance-btn{
+    flex:1;padding:11px;border-radius:10px;border:1.5px solid var(--line);background:#fff;
+    cursor:pointer;font-size:14px;font-family:inherit;
+  }
+  .resonance-btn.picked{border-color:var(--gold);background:var(--gold-soft);}
+
+  /* --- 歷史時間軸 --- */
+  .timeline-item{display:flex;gap:12px;padding:14px 0;border-bottom:1px solid var(--line);}
+  .timeline-item:last-child{border-bottom:none;}
+  .timeline-date{font-size:12px;color:var(--ink-faint);width:70px;flex-shrink:0;padding-top:2px;}
+  .timeline-content{flex:1;font-size:14px;}
+  .timeline-content b{color:var(--navy);}
+
+  .empty-note{color:var(--ink-faint);font-size:13.5px;text-align:center;padding:20px 0;}
+  .top-actions{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;}
+  .link-btn{background:none;border:none;color:var(--ink-faint);font-size:13px;cursor:pointer;text-decoration:underline;font-family:inherit;padding:0;}
+
+  .pact-line{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;color:var(--gold);font-weight:500;font-size:14px;margin-top:16px;}
+  .pact-line span:not(:last-child)::after{content:'·';color:var(--ink-faint);margin-left:10px;}
+
+  @media (max-width:420px){
+    .stone{width:58px;}
+    .stone-icon{width:44px;height:44px;}
+    .stone-connector{width:12px;}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ===================== SCREEN: LOADING ===================== -->
+  <div id="screen-loading" class="card" style="text-align:center;">
+    <p class="empty-note">正在準備你的黑馬練習本…</p>
+  </div>
+
+  <!-- ===================== SCREEN: LOGIN ===================== -->
+  <div id="screen-login" class="hidden">
+    <div class="card hero">
+      <div class="brand-mark" style="margin:0 auto;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#C4953A" stroke-width="2"><path d="M4 20c0-4 2-6 2-10 0-3 2-6 6-6 3 0 5 2 5 5 0 2-1 3-1 5l2 2-3 1v3H8"/><circle cx="15" cy="8" r="0.8" fill="#C4953A" stroke="none"/></svg>
+      </div>
+      <h1>黑馬練習本</h1>
+      <p class="tag">讀書會之後，把黑馬思維走進生活</p>
+      <p class="desc">透過 AI 一步步深度詢問，幫你發覺微動力、釐清選擇、找到策略、忽略目的地。每一次練習都會被記錄下來——因為這些答案，本來就會隨著時間改變。</p>
+
+      <div class="path-row">
+        <div class="stone"><div class="stone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C9 2 7 4.5 7 7c0 3 2 4 2 7h6c0-3 2-4 2-7 0-2.5-2-5-5-5z"/><path d="M9.5 21h5"/></svg></div><div class="stone-label">微動力</div></div>
+        <div class="stone-connector"></div>
+        <div class="stone"><div class="stone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-5.5-7-11a5 5 0 0 1 10 0 5 5 0 0 1 10 0c0 5.5-7 11-7 11z" style="display:none"/><circle cx="12" cy="9" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div><div class="stone-label">選擇</div></div>
+        <div class="stone-connector"></div>
+        <div class="stone"><div class="stone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l16 16M4 20L20 4"/></svg></div><div class="stone-label">策略</div></div>
+        <div class="stone-connector"></div>
+        <div class="stone"><div class="stone-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4l14 5-14 5"/></svg></div><div class="stone-label">目的地</div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <label for="in-name">你的名字</label>
+      <input type="text" id="in-name" placeholder="例如：陳冠昇">
+      <label for="in-bday">生日四碼（方便下次回訪找到你的紀錄）</label>
+      <input type="text" id="in-bday" placeholder="例如：0512" maxlength="4">
+      <button class="btn btn-gold" id="btn-enter">開始 / 繼續我的練習</button>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: DASHBOARD ===================== -->
+  <div id="screen-dashboard" class="hidden">
+    <div class="top-actions">
+      <div class="brand">
+        <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#C4953A" stroke-width="2"><path d="M4 20c0-4 2-6 2-10 0-3 2-6 6-6 3 0 5 2 5 5 0 2-1 3-1 5l2 2-3 1v3H8"/></svg></div>
+        <span class="brand-name">黑馬練習本</span>
+      </div>
+      <button class="link-btn" id="btn-logout">切換身份</button>
+    </div>
+
+    <p class="dash-greeting">歡迎回來</p>
+    <h2 class="dash-name" id="dash-name">—</h2>
+
+    <div class="module-card" data-module="motive">
+      <div class="module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2C9 2 7 4.5 7 7c0 3 2 4 2 7h6c0-3 2-4 2-7 0-2.5-2-5-5-5z"/><path d="M9.5 21h5"/></svg></div>
+      <div class="module-body">
+        <p class="module-title">Step 1 · 發覺你的微動力</p>
+        <p class="module-sub" id="sub-motive">評判遊戲：從你最近評判過的人，挖出內心渴望</p>
+      </div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="module-card" data-module="choice">
+      <div class="module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></div>
+      <div class="module-body">
+        <p class="module-title">Step 2 · 清楚你的選擇</p>
+        <p class="module-sub" id="sub-choice">被挑揀 vs 主動選擇：檢視一個你正在面對的決定</p>
+      </div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="module-card" data-module="strategy">
+      <div class="module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4l16 16M4 20L20 4"/></svg></div>
+      <div class="module-body">
+        <p class="module-title">Step 3 · 知道你的策略</p>
+        <p class="module-sub" id="sub-strategy">從被說過的缺點，找出換個場合就是強項的線索</p>
+      </div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="module-card" data-module="destination">
+      <div class="module-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V4l14 5-14 5"/></svg></div>
+      <div class="module-body">
+        <p class="module-title">Step 4 · 忽略你的目的地</p>
+        <p class="module-sub" id="sub-destination">把遙遠的目的地，拆解成當下能做的下一步</p>
+      </div>
+      <div class="chevron">›</div>
+    </div>
+
+    <div class="module-card" data-module="review" style="background:var(--navy);">
+      <div class="module-icon" style="background:var(--gold-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2"><path d="M9 11l3 3L22 4M2 12l3 3M12 22a10 10 0 1 0 0-20" style="display:none"/><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
+      <div class="module-body">
+        <p class="module-title" style="color:#fff;">總回顧 · 我的黑馬協定</p>
+        <p class="module-sub" style="color:#B8C2CC;">看看四個步驟的歷史紀錄，簽下這個月的行動承諾</p>
+      </div>
+      <div class="chevron" style="color:#B8C2CC;">›</div>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: MODULE (CHAT) ===================== -->
+  <div id="screen-module" class="hidden">
+    <div class="card">
+      <div class="module-header">
+        <span class="back" id="btn-back-dash">← 回到練習本</span>
+      </div>
+      <div class="trail" id="module-trail"></div>
+      <h2 id="module-title" class="serif"></h2>
+      <p class="module-sub" id="module-desc" style="margin-top:-4px;"></p>
+    </div>
+
+    <div class="card" id="chat-card">
+      <div class="chat-scroll" id="chat-scroll"></div>
+      <div id="summary-zone"></div>
+      <div class="chat-input-row" id="chat-input-row">
+        <textarea id="chat-input" rows="2" placeholder="打字回覆…"></textarea>
+        <button class="send-btn" id="btn-send"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+      </div>
+    </div>
+
+    <div class="card" id="history-card">
+      <h3 style="margin:0 0 6px;font-size:15px;">過去的紀錄</h3>
+      <div id="history-list"></div>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: REVIEW ===================== -->
+  <div id="screen-review" class="hidden">
+    <div class="card">
+      <span class="back" id="btn-back-dash2" style="cursor:pointer;color:var(--ink-faint);font-size:13px;">← 回到練習本</span>
+      <h2 class="serif" style="margin-top:14px;">我的黑馬協定</h2>
+      <p class="module-sub">社會提供「平等的適性」，給你追尋自我實現的機會；作為回報，你為自己負責，並將自我實現的卓越貢獻給世界。</p>
+    </div>
+    <div id="review-body"></div>
+    <div class="card">
+      <h3 style="margin:0 0 12px;font-size:16px;">這個月的行動承諾</h3>
+      <label>我發現的微動力是</label>
+      <input type="text" id="pact-motive" placeholder="從 Step 1 的紀錄中挑一個，或自己寫">
+      <label>我這個月要主動選擇／嘗試的一步</label>
+      <input type="text" id="pact-step" placeholder="這週或這個月就能開始做的具體行動">
+      <label>我希望誰來提醒我、監督我完成這件事</label>
+      <input type="text" id="pact-who" placeholder="例如：楊奕虹 / 讀書會夥伴">
+      <button class="btn btn-gold" id="btn-save-pact" style="margin-top:6px;">簽署並儲存</button>
+      <p class="empty-note" id="pact-saved-note" style="display:none;">已儲存 ✓ 祝你這個月順利實踐</p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Firebase (沿用 dark-horse-explorer 專案) -->
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAbY9kwixSMNavFinqda_gzqxyvJ573dFY",
+  authDomain: "dark-horse-explorer.firebaseapp.com",
+  projectId: "dark-horse-explorer",
+  storageBucket: "dark-horse-explorer.firebasestorage.app",
+  messagingSenderId: "552296775890",
+  appId: "1:552296775890:web:e5d380e251f5bd15e06d0b"
+};
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+// 獨立集合，跟原本的 dark-horse 四階段探索系統資料分開存放
+const COLLECTION = 'bookclub_practice';
+</script>
+
+<script>
+/* =========================================================
+   設定：請在這裡填入你的 Anthropic API Key
+   ========================================================= */
+const ANTHROPIC_API_KEY = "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";
+const MODEL = "claude-sonnet-4-6";
+
+/* =========================================================
+   模組定義：每個模組的系統提示、圖示、標題
+   ========================================================= */
+const MODULES = {
+  motive: {
+    title: "Step 1 · 發覺你的微動力",
+    desc: "評判遊戲｜我們每天都在評判別人，評判的當下也洩漏了自己的內心渴望。",
+    opener: "我們從「評判遊戲」開始吧。想一個你最近評判過的人或情況——同事、路人、社群媒體上的陌生人都算，不需要高尚，誠實就好。是誰、什麼情況？",
+    system: `你是「黑馬思維」讀書會的引導教練，正在用繁體中文協助使用者玩「評判遊戲」以發掘他們的微動力（micro-motives，深層、真實、可能彼此矛盾的內在渴望）。
+
+規則：
+- 語氣溫暖、口語、簡潔，像朋友聊天，不要說教。
+- 一次只問一個問題，不要一次丟出一整套流程。
+- 遵循評判遊戲三步驟：(1) 對象與情況 (2) 當下的感覺、身體反應，正面負面都算 (3) 如果跟對方交換人生，會喜歡什麼、討厭什麼——藉此挖出真正的渴望。
+- 追問時要「不客觀」：鼓勵使用者承認羨慕、忌妒、鄙視都算數，不用急著替對方緩頰，也允許矛盾同時存在。
+- 當你蒐集到足夠線索後，用「精準痛點描述」的方式回應：提出 2-3 句第一人稱的內心獨白（例如「其實我羨慕的不是他的錢，而是他說走就走的自由」），每句對應一個具體的微動力方向，問使用者哪一句最有共鳴。
+- 使用者選定一個後，簡短肯定，然後邀請他們再想一次不同的評判對象，重複一輪（最多兩輪即可，不用做滿三步驟的每個細節，抓到就往下走）。
+- 兩輪之後，如果已經累積 2-3 個微動力線索，做一個簡短總結，問使用者是否同意這樣的整理。
+- 只有在使用者明確同意/確認整理內容後，才在回覆的最後另起一行，輸出如下格式的 JSON（不要加任何說明文字包住它，就是這一行）：
+<SUMMARY>{"motives":["微動力1","微動力2","微動力3"],"note":"一句話總結這些微動力之間的關係或矛盾"}</SUMMARY>
+在使用者確認之前，絕對不要輸出 <SUMMARY> 標籤。`
+  },
+  choice: {
+    title: "Step 2 · 清楚你的選擇",
+    desc: "選擇 ≠ 被挑揀｜體制常態是被動挑揀，黑馬思維是主動選擇最契合自己的機會。",
+    opener: "想一件事：一份工作、一段關係、或一個生活習慣，是你現在正在做的、或正在猶豫的。具體是什麼？",
+    system: `你是「黑馬思維」讀書會的引導教練，正在用繁體中文協助使用者釐清「選擇 vs 被挑揀」。
+
+規則：
+- 語氣溫暖、口語、簡潔，一次只問一個問題。
+- 先請使用者說出一個具體的例子（工作/關係/習慣），要有名字或細節，不要停留在抽象敘述。
+- 追問：這個決定當初有多少是「自己選的」，多少是「剛好」、「別人期待」、「大家都這樣」？鼓勵誠實面對，不用漂亮的答案。
+- 追問：如果先不管機率、不管別人怎麼看，只看「契不契合自己」（可以呼應使用者先前發覺的微動力，如果對話中有提到的話），現在最想選的其實是什麼？
+- 用第一人稱獨白方式呈現 1-2 個可能的選擇方向，問使用者哪個更貼近內心真實想法。
+- 使用者確認後，簡短整理這次對話的洞察。
+- 只有在使用者確認後，在回覆最後另起一行輸出：
+<SUMMARY>{"situation":"使用者描述的具體情境","insight":"被挑揀 vs 主動選擇的洞察","preferred_choice":"使用者現在最想選的方向"}</SUMMARY>
+確認前絕對不要輸出這個標籤。`
+  },
+  strategy: {
+    title: "Step 3 · 知道你的策略",
+    desc: "強項是後天、會變動的，且高度取決於情境——換個場合，缺點可能就是強項。",
+    opener: "說一個你常被說「太＿＿＿」的特質或缺點（例如：太龜毛、太想太多、太固執、坐不住⋯），是什麼？",
+    system: `你是「黑馬思維」讀書會的引導教練，正在用繁體中文協助使用者從「被說過的缺點」中找出換個情境就是強項的線索，呼應書中強項具有「鋸齒狀特性」（在某個情境是弱點，換個情境是優勢）。
+
+規則：
+- 語氣溫暖、口語、簡潔，一次只問一個問題。
+- 先請使用者說出一個具體的「太＿＿＿」缺點/特質。
+- 追問：這個特質曾經在哪個具體場合真的造成過麻煩、讓使用者覺得自己「不行」？
+- 追問：換一個場合、角色、或情境來看，這個特質有沒有可能是別人求之不得的強項？引導使用者具體想像（可以連結他們的職業或生活情境）。
+- 根據對話，提出一個具體、這週就能嘗試的「非標準策略實驗」建議——不是通用建議，要貼著使用者剛剛講的內容量身打造。
+- 使用者對這個實驗有回應/確認後，做簡短整理。
+- 只有在使用者確認後，在回覆最後另起一行輸出：
+<SUMMARY>{"trait":"使用者提到的缺點/特質","reframe":"換個情境後的強項詮釋","experiment":"這週可以嘗試的具體非標準策略"}</SUMMARY>
+確認前絕對不要輸出這個標籤。`
+  },
+  destination: {
+    title: "Step 4 · 忽略你的目的地",
+    desc: "目的地遙遠、未知，會讓人忽視當下；目標具體、可行動，才能真正推進人生。",
+    opener: "說出一個你心裡的「目的地」——一個遙遠、可能還說不清楚細節的長期渴望或身份（例如：成為不可或缺的人、把事業做出一番成績⋯）。",
+    system: `你是「黑馬思維」讀書會的引導教練，正在用繁體中文協助使用者把抽象遙遠的「目的地」拆解成當下具體可行動的「目標」。
+
+規則：
+- 語氣溫暖、口語、簡潔，一次只問一個問題。
+- 先請使用者說出心裡的「目的地」。
+- 追問：如果先不管那個遠大目標，這週或這個月就能開始做的具體一步是什麼？引導使用者講到夠具體（有動作、有時間感），而不是停在抽象的意圖。
+- 追問：希望誰來提醒或監督自己完成這件事？
+- 根據對話做簡短整理，強調「忽略目的地，不代表沒有方向，而是專注在當下最好的下一步」。
+- 只有在使用者確認後，在回覆最後另起一行輸出：
+<SUMMARY>{"destination":"使用者的目的地","next_step":"具體的下一步行動","accountability":"使用者希望誰來提醒監督"}</SUMMARY>
+確認前絕對不要輸出這個標籤。`
+  }
+};
+const MODULE_ORDER = ["motive","choice","strategy","destination"];
+
+/* =========================================================
+   狀態
+   ========================================================= */
+let USER_ID = null;   // 姓名+生日四碼
+let USER_NAME = null;
+let currentModuleKey = null;
+let chatHistory = [];       // [{role,content}]
+let pendingSummary = null;  // 解析出的 SUMMARY 物件，等待使用者按下確認儲存
+let latestByModule = {};    // { motive: {data, at}, choice:..., ... }
+let allRecordsByModule = { motive:[], choice:[], strategy:[], destination:[] };
+
+function show(id){
+  ["screen-loading","screen-login","screen-dashboard","screen-module","screen-review"].forEach(s=>{
+    document.getElementById(s).classList.toggle("hidden", s!==id);
+  });
+}
+
+/* =========================================================
+   身份 / 開場
+   ========================================================= */
+function loadIdentity(){
+  const saved = localStorage.getItem('bh_identity');
+  if(saved){
+    try{
+      const { name, bday } = JSON.parse(saved);
+      document.getElementById('in-name').value = name;
+      document.getElementById('in-bday').value = bday;
+    }catch(e){}
+  }
+}
+
+document.getElementById('btn-enter').addEventListener('click', async ()=>{
+  const name = document.getElementById('in-name').value.trim();
+  const bday = document.getElementById('in-bday').value.trim();
+  if(!name || bday.length!==4){
+    alert('請輸入名字，以及四碼生日（例如 0512）');
+    return;
+  }
+  USER_NAME = name;
+  USER_ID = name + bday;
+  localStorage.setItem('bh_identity', JSON.stringify({name, bday}));
+  await enterDashboard();
+});
+
+document.getElementById('btn-logout').addEventListener('click', ()=>{
+  localStorage.removeItem('bh_identity');
+  document.getElementById('in-name').value='';
+  document.getElementById('in-bday').value='';
+  show('screen-login');
+});
+
+async function enterDashboard(){
+  show('screen-loading');
+  await loadAllRecords();
+  document.getElementById('dash-name').textContent = USER_NAME;
+  MODULE_ORDER.forEach(key=>{
+    const recs = allRecordsByModule[key] || [];
+    const sub = document.getElementById('sub-'+key);
+    if(recs.length>0){
+      const last = recs[0];
+      sub.textContent = `上次紀錄：${formatDate(last.at)}（共 ${recs.length} 次）`;
+    }
+  });
+  show('screen-dashboard');
+}
+
+document.querySelectorAll('.module-card').forEach(card=>{
+  card.addEventListener('click', ()=>{
+    const key = card.dataset.module;
+    if(key === 'review'){ openReview(); }
+    else { openModule(key); }
+  });
+});
+document.getElementById('btn-back-dash').addEventListener('click', enterDashboard);
+document.getElementById('btn-back-dash2').addEventListener('click', enterDashboard);
+
+/* =========================================================
+   Firestore 存取
+   ========================================================= */
+async function loadAllRecords(){
+  allRecordsByModule = { motive:[], choice:[], strategy:[], destination:[] };
+  try{
+    const snap = await db.collection(COLLECTION).where('userId','==',USER_ID).get();
+    snap.forEach(doc=>{
+      const d = doc.data();
+      if(allRecordsByModule[d.moduleKey]){
+        allRecordsByModule[d.moduleKey].push({ id:doc.id, data:d.data, at:d.createdAtMillis || 0 });
+      }
+    });
+    MODULE_ORDER.forEach(k=> allRecordsByModule[k].sort((a,b)=> b.at - a.at));
+  }catch(e){ console.warn('load records failed', e); }
+}
+
+async function saveRecord(moduleKey, data){
+  const now = Date.now();
+  try{
+    await db.collection(COLLECTION).add({
+      userId: USER_ID,
+      userName: USER_NAME,
+      moduleKey,
+      data,
+      createdAtMillis: now,
+      createdAt: firebase.firestore.FieldValue.serverTimestamp()
+    });
+  }catch(e){ console.warn('save failed', e); }
+  allRecordsByModule[moduleKey] = allRecordsByModule[moduleKey] || [];
+  allRecordsByModule[moduleKey].unshift({ data, at: now });
+}
+
+function formatDate(ms){
+  if(!ms) return '';
+  const d = new Date(ms);
+  return `${d.getMonth()+1}/${d.getDate()}`;
+}
+
+/* =========================================================
+   模組對話畫面
+   ========================================================= */
+function renderTrail(){
+  const el = document.getElementById('module-trail');
+  el.innerHTML = '';
+  MODULE_ORDER.forEach((key,i)=>{
+    const dot = document.createElement('div');
+    dot.className = 'trail-dot' + (key===currentModuleKey ? ' active' : (allRecordsByModule[key]?.length ? ' done':''));
+    el.appendChild(dot);
+    if(i < MODULE_ORDER.length-1){
+      const line = document.createElement('div');
+      line.className = 'trail-line' + (allRecordsByModule[key]?.length ? ' done':'');
+      el.appendChild(line);
+    }
+  });
+}
+
+function openModule(key){
+  currentModuleKey = key;
+  const mod = MODULES[key];
+  document.getElementById('module-title').textContent = mod.title;
+  document.getElementById('module-desc').textContent = mod.desc;
+  renderTrail();
+  chatHistory = [];
+  pendingSummary = null;
+  document.getElementById('chat-scroll').innerHTML = '';
+  document.getElementById('summary-zone').innerHTML = '';
+  document.getElementById('chat-input-row').style.display = 'flex';
+  renderHistory(key);
+  addBubble('ai', mod.opener);
+  chatHistory.push({role:'assistant', content: mod.opener});
+  show('screen-module');
+  document.getElementById('chat-input').focus();
+}
+
+function renderHistory(key){
+  const list = document.getElementById('history-list');
+  const recs = allRecordsByModule[key] || [];
+  if(recs.length===0){
+    list.innerHTML = '<p class="empty-note">還沒有紀錄——這會是第一次。</p>';
+    return;
+  }
+  list.innerHTML = '';
+  recs.forEach(r=>{
+    const item = document.createElement('div');
+    item.className = 'timeline-item';
+    item.innerHTML = `<div class="timeline-date">${formatDate(r.at)}</div><div class="timeline-content">${summaryToLine(key, r.data)}</div>`;
+    list.appendChild(item);
+  });
+}
+
+function summaryToLine(key, data){
+  if(key==='motive') return `<b>微動力：</b>${(data.motives||[]).join('、')}`;
+  if(key==='choice') return `<b>${data.situation||''}</b> → ${data.preferred_choice||''}`;
+  if(key==='strategy') return `<b>${data.trait||''}</b> → ${data.reframe||''}`;
+  if(key==='destination') return `<b>${data.destination||''}</b> → 下一步：${data.next_step||''}`;
+  return '';
+}
+
+function addBubble(role, text){
+  const scroll = document.getElementById('chat-scroll');
+  const b = document.createElement('div');
+  b.className = 'bubble ' + (role==='user'?'user':'ai');
+  b.textContent = text;
+  scroll.appendChild(b);
+  scroll.scrollIntoView({behavior:'smooth', block:'end'});
+  window.scrollTo(0, document.body.scrollHeight);
+  return b;
+}
+
+document.getElementById('btn-send').addEventListener('click', sendMessage);
+document.getElementById('chat-input').addEventListener('keydown', (e)=>{
+  if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMessage(); }
+});
+
+async function sendMessage(){
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if(!text) return;
+  input.value = '';
+  addBubble('user', text);
+  chatHistory.push({role:'user', content:text});
+
+  const thinking = addBubble('ai','…');
+  thinking.classList.add('thinking');
+  document.getElementById('btn-send').disabled = true;
+
+  try{
+    const reply = await callClaude(currentModuleKey, chatHistory);
+    thinking.remove();
+    const { visibleText, summary } = extractSummary(reply);
+    addBubble('ai', visibleText);
+    chatHistory.push({role:'assistant', content:reply});
+    if(summary){
+      pendingSummary = summary;
+      showSummaryCard(summary);
+    }
+  }catch(e){
+    thinking.textContent = '連線好像出了點問題，可以再試一次嗎？（' + e.message + '）';
+    thinking.classList.remove('thinking');
+  }
+  document.getElementById('btn-send').disabled = false;
+}
+
+function extractSummary(text){
+  const m = text.match(/<SUMMARY>([\s\S]*?)<\/SUMMARY>/);
+  if(!m) return { visibleText:text, summary:null };
+  const visibleText = text.replace(m[0],'').trim();
+  let summary = null;
+  try{ summary = JSON.parse(m[1]); }catch(e){ console.warn('summary parse failed', e); }
+  return { visibleText, summary };
+}
+
+function showSummaryCard(summary){
+  const zone = document.getElementById('summary-zone');
+  const key = currentModuleKey;
+  let html = '<div class="summary-card"><h3>這次的整理</h3><ul>';
+  if(key==='motive'){
+    (summary.motives||[]).forEach(m=> html += `<li>${m}</li>`);
+    if(summary.note) html += `<li style="color:var(--ink-faint)">${summary.note}</li>`;
+  } else if(key==='choice'){
+    html += `<li><b>情境：</b>${summary.situation||''}</li><li><b>洞察：</b>${summary.insight||''}</li><li><b>現在最想選：</b>${summary.preferred_choice||''}</li>`;
+  } else if(key==='strategy'){
+    html += `<li><b>特質：</b>${summary.trait||''}</li><li><b>換個角度：</b>${summary.reframe||''}</li><li><b>這週的實驗：</b>${summary.experiment||''}</li>`;
+  } else if(key==='destination'){
+    html += `<li><b>目的地：</b>${summary.destination||''}</li><li><b>下一步：</b>${summary.next_step||''}</li><li><b>監督者：</b>${summary.accountability||''}</li>`;
+  }
+  html += '</ul><p style="font-size:13px;color:var(--ink-faint);margin-bottom:10px;">這樣的整理，有沒有說中你？</p>';
+  html += '<div class="resonance-row">';
+  html += '<button class="resonance-btn" data-r="yes">👍 有共鳴，存下來</button>';
+  html += '<button class="resonance-btn" data-r="more">🤔 還想再聊聊</button>';
+  html += '</div></div>';
+  zone.innerHTML = html;
+
+  zone.querySelector('[data-r="yes"]').addEventListener('click', async ()=>{
+    await saveRecord(key, pendingSummary);
+    zone.innerHTML = '<div class="summary-card"><h3>已經存下來了 ✓</h3><p style="font-size:14px;color:var(--navy-soft);">這次的發現會出現在下方的歷史紀錄裡，過一陣子再回來看看有沒有變化。</p></div>';
+    renderHistory(key);
+    renderTrail();
+    pendingSummary = null;
+  });
+  zone.querySelector('[data-r="more"]').addEventListener('click', ()=>{
+    zone.innerHTML = '';
+    pendingSummary = null;
+    document.getElementById('chat-input').focus();
+    document.getElementById('chat-input').placeholder = '說說看哪裡不太對，或想補充什麼…';
+  });
+}
+
+/* =========================================================
+   呼叫 Claude API
+   ========================================================= */
+async function callClaude(moduleKey, history){
+  const mod = MODULES[moduleKey];
+  const messages = history.map(h=>({role:h.role, content:h.content}));
+  const res = await fetch('https://api.anthropic.com/v1/messages', {
+    method:'POST',
+    headers:{
+      'Content-Type':'application/json',
+      'x-api-key': ANTHROPIC_API_KEY,
+      'anthropic-version':'2023-06-01',
+      'anthropic-dangerous-direct-browser-access':'true'
+    },
+    body: JSON.stringify({
+      model: MODEL,
+      max_tokens: 700,
+      system: mod.system,
+      messages
+    })
+  });
+  if(!res.ok){
+    const t = await res.text();
+    throw new Error('API ' + res.status + ' ' + t.slice(0,120));
+  }
+  const json = await res.json();
+  const textBlock = (json.content||[]).find(c=>c.type==='text');
+  return textBlock ? textBlock.text : '（沒有收到回覆，再試一次看看）';
+}
+
+/* =========================================================
+   總回顧 / 黑馬協定
+   ========================================================= */
+function openReview(){
+  const body = document.getElementById('review-body');
+  body.innerHTML = '';
+  const labels = { motive:'Step 1 · 微動力', choice:'Step 2 · 選擇', strategy:'Step 3 · 策略', destination:'Step 4 · 目的地' };
+  MODULE_ORDER.forEach(key=>{
+    const recs = allRecordsByModule[key] || [];
+    const card = document.createElement('div');
+    card.className = 'card';
+    let html = `<h3 style="margin:0 0 10px;font-size:15px;">${labels[key]}</h3>`;
+    if(recs.length===0){
+      html += '<p class="empty-note">還沒有紀錄，去練習本裡走一趟吧。</p>';
+    }else{
+      recs.forEach(r=>{
+        html += `<div class="timeline-item"><div class="timeline-date">${formatDate(r.at)}</div><div class="timeline-content">${summaryToLine(key,r.data)}</div></div>`;
+      });
+    }
+    card.innerHTML = html;
+    body.appendChild(card);
+  });
+
+  // 帶入建議值
+  const motiveRecs = allRecordsByModule.motive;
+  if(motiveRecs && motiveRecs.length && !document.getElementById('pact-motive').value){
+    document.getElementById('pact-motive').value = (motiveRecs[0].data.motives||[])[0] || '';
+  }
+  const destRecs = allRecordsByModule.destination;
+  if(destRecs && destRecs.length && !document.getElementById('pact-step').value){
+    document.getElementById('pact-step').value = destRecs[0].data.next_step || '';
+  }
+
+  document.getElementById('pact-saved-note').style.display = 'none';
+  show('screen-review');
+}
+
+document.getElementById('btn-save-pact').addEventListener('click', async ()=>{
+  const motive = document.getElementById('pact-motive').value.trim();
+  const step = document.getElementById('pact-step').value.trim();
+  const who = document.getElementById('pact-who').value.trim();
+  if(!step){ alert('至少寫下這個月要做的一步吧！'); return; }
+  await saveRecord('pact', { motive, step, who });
+  document.getElementById('pact-saved-note').style.display = 'block';
+});
+
+/* =========================================================
+   啟動
+   ========================================================= */
+(function init(){
+  loadIdentity();
+  const saved = localStorage.getItem('bh_identity');
+  if(saved){
+    try{
+      const { name, bday } = JSON.parse(saved);
+      USER_NAME = name; USER_ID = name + bday;
+      enterDashboard();
+      return;
+    }catch(e){}
+  }
+  show('screen-login');
+})();
+</script>
+</body>
+</html>
