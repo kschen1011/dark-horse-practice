@@ -343,9 +343,10 @@ const COLLECTION = 'bookclub_practice';
 
 <script>
 /* =========================================================
-   設定：請在這裡填入你的 Anthropic API Key
+   設定：透過 Cloudflare Worker 代理呼叫 Anthropic API
+   金鑰存放在 Worker 後台的 Secret 變數裡，不會出現在這份原始碼中
    ========================================================= */
-const ANTHROPIC_API_KEY = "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";
+const WORKER_URL = "https://darkhorse-proxy.s22575872.workers.dev";
 const MODEL = "claude-sonnet-4-6";
 
 /* =========================================================
@@ -694,13 +695,10 @@ function showSummaryCard(summary){
 async function callClaude(moduleKey, history){
   const mod = MODULES[moduleKey];
   const messages = history.map(h=>({role:h.role, content:h.content}));
-  const res = await fetch('https://api.anthropic.com/v1/messages', {
+  const res = await fetch(WORKER_URL, {
     method:'POST',
     headers:{
-      'Content-Type':'application/json',
-      'x-api-key': ANTHROPIC_API_KEY,
-      'anthropic-version':'2023-06-01',
-      'anthropic-dangerous-direct-browser-access':'true'
+      'Content-Type':'application/json'
     },
     body: JSON.stringify({
       model: MODEL,
