@@ -170,6 +170,18 @@
   .pact-line{display:flex;flex-wrap:wrap;gap:6px 10px;justify-content:center;color:var(--gold);font-weight:500;font-size:14px;margin-top:16px;}
   .pact-line span:not(:last-child)::after{content:'·';color:var(--ink-faint);margin-left:10px;}
 
+  /* 對話展開 */
+  .chat-log{display:none;margin-top:10px;padding:10px 0 4px;border-top:1px solid var(--line);}
+  .chat-log.open{display:block;}
+  .log-msg{padding:7px 11px;border-radius:10px;font-size:13px;margin-bottom:7px;line-height:1.6;white-space:pre-wrap;}
+  .log-msg.ai{background:var(--mint-deep);color:var(--navy);}
+  .log-msg.user{background:var(--navy);color:#fff;}
+  .log-label{font-size:11px;color:var(--ink-faint);margin-bottom:2px;}
+  .expand-hint{font-size:11px;color:var(--ink-faint);margin-top:4px;}
+  .timeline-item{cursor:default;}
+  .timeline-item.has-log{cursor:pointer;}
+  .timeline-item.has-log:hover .timeline-content b{color:var(--gold);}
+
   @media (max-width:420px){
     .stone{width:58px;}
     .stone-icon{width:44px;height:44px;}
@@ -484,7 +496,9 @@ async function enterDashboard(){
     const sub = document.getElementById('sub-'+key);
     if(recs.length>0){
       const last = recs[0];
-      sub.textContent = `上次紀錄：${formatDate(last.at)}（共 ${recs.length} 次）`;
+      const plain = summaryToLine(key, last.data).replace(/<[^>]+>/g,'');
+      sub.textContent = formatDate(last.at) + ' · ' + plain.slice(0,42) + (plain.length>42?'…':'');
+      document.querySelector('[data-module="'+key+'"] .module-icon').classList.add('complete');
     }
   });
   show('screen-dashboard');
@@ -510,7 +524,9 @@ async function loadAllRecords(){
     snap.forEach(doc=>{
       const d = doc.data();
       if(allRecordsByModule[d.moduleKey]){
-        allRecordsByModule[d.moduleKey].push({ id:doc.id, data:d.data, at:d.createdAtMillis || 0 });
+        let chatLog = [];
+        try { chatLog = d.chatLog ? JSON.parse(d.chatLog) : []; } catch(e2) {}
+        allRecordsByModule[d.moduleKey].push({ id:doc.id, data:d.data, at:d.createdAtMillis||0, chatLog });
       }
     });
     MODULE_ORDER.forEach(k=> allRecordsByModule[k].sort((a,b)=> b.at - a.at));
@@ -525,12 +541,13 @@ async function saveRecord(moduleKey, data){
       userName: USER_NAME,
       moduleKey,
       data,
+      chatLog: JSON.stringify(chatHistory),
       createdAtMillis: now,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
   }catch(e){ console.warn('save failed', e); }
   allRecordsByModule[moduleKey] = allRecordsByModule[moduleKey] || [];
-  allRecordsByModule[moduleKey].unshift({ data, at: now });
+  allRecordsByModule[moduleKey].unshift({ data, at: now, chatLog: chatHistory });
 }
 
 function formatDate(ms){
@@ -575,6 +592,19 @@ function openModule(key){
   document.getElementById('chat-input').focus();
 }
 
+function buildChatLogHTML(chatLog, id){
+  if(!chatLog || !chatLog.length) return '';
+  let h = `<div class="chat-log" id="${id}">`;
+  chatLog.forEach(msg=>{
+    const isAI = msg.role==='assistant';
+    const text = isAI ? msg.content.replace(/<SUMMARY>[\s\S]*?<\/SUMMARY>/g,'').trim() : msg.content;
+    if(!text) return;
+    h += `<div class="log-label">${isAI?'教練':'你'}</div><div class="log-msg ${isAI?'ai':'user'}">${text}</div>`;
+  });
+  h += '</div>';
+  return h;
+}
+
 function renderHistory(key){
   const list = document.getElementById('history-list');
   const recs = allRecordsByModule[key] || [];
@@ -583,10 +613,26 @@ function renderHistory(key){
     return;
   }
   list.innerHTML = '';
-  recs.forEach(r=>{
+  recs.forEach((r,idx)=>{
     const item = document.createElement('div');
-    item.className = 'timeline-item';
-    item.innerHTML = `<div class="timeline-date">${formatDate(r.at)}</div><div class="timeline-content">${summaryToLine(key, r.data)}</div>`;
+    const logId = 'hl-'+key+'-'+idx;
+    const hasLog = r.chatLog && r.chatLog.length > 0;
+    item.className = 'timeline-item' + (hasLog?' has-log':'');
+    item.innerHTML = `
+      <div class="timeline-date">${formatDate(r.at)}</div>
+      <div class="timeline-content">
+        ${summaryToLine(key, r.data)}
+        ${hasLog?'<div class="expand-hint">▾ 展開完整對話</div>':''}
+        ${hasLog?buildChatLogHTML(r.chatLog, logId):''}
+      </div>`;
+    if(hasLog){
+      item.addEventListener('click', ()=>{
+        const log = document.getElementById(logId);
+        if(!log) return;
+        const open = log.classList.toggle('open');
+        item.querySelector('.expand-hint').textContent = open ? '▴ 收合對話' : '▾ 展開完整對話';
+      });
+    }
     list.appendChild(item);
   });
 }
@@ -731,8 +777,16 @@ function openReview(){
     if(recs.length===0){
       html += '<p class="empty-note">還沒有紀錄，去練習本裡走一趟吧。</p>';
     }else{
-      recs.forEach(r=>{
-        html += `<div class="timeline-item"><div class="timeline-date">${formatDate(r.at)}</div><div class="timeline-content">${summaryToLine(key,r.data)}</div></div>`;
+      recs.forEach((r,idx)=>{
+        const logId = 'rv-'+key+'-'+idx;
+        const hasLog = r.chatLog && r.chatLog.length>0;
+        html += `<div class="timeline-item${hasLog?' has-log':''}" ${hasLog?`onclick="(function(el){const l=document.getElementById('${logId}');const o=l.classList.toggle('open');el.querySelector('.expand-hint').textContent=o?'▴ 收合':'▾ 展開對話';})(this)"`:''}>
+          <div class="timeline-date">${formatDate(r.at)}</div>
+          <div class="timeline-content">
+            ${summaryToLine(key,r.data)}
+            ${hasLog?'<div class="expand-hint">▾ 展開對話</div>':''}
+            ${hasLog?buildChatLogHTML(r.chatLog, logId):''}
+          </div></div>`;
       });
     }
     card.innerHTML = html;
