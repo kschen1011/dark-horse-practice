@@ -187,6 +187,26 @@
     .stone-icon{width:44px;height:44px;}
     .stone-connector{width:12px;}
   }
+
+  /* --- 底部導航列 --- */
+  .bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:999;background:#fff;border-top:1px solid var(--line);display:none;justify-content:space-around;align-items:stretch;box-shadow:0 -4px 20px rgba(27,36,48,0.08);padding-bottom:env(safe-area-inset-bottom,0);}
+  .bottom-nav.visible{display:flex;}
+  .nav-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:8px 4px 10px;cursor:pointer;border:none;background:transparent;font-family:inherit;color:var(--ink-faint);font-size:10px;transition:.15s;position:relative;}
+  .nav-tab:hover{color:var(--navy);}
+  .nav-tab.active{color:var(--gold);}
+  .nav-tab.active svg{stroke:var(--gold);}
+  .nav-tab.has-data::after{content:'';position:absolute;top:6px;right:calc(50% - 14px);width:6px;height:6px;border-radius:50%;background:var(--gold);}
+  .nav-icon{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;flex-shrink:0;}
+  /* 結果分頁 */
+  .result-tabs{display:flex;gap:8px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px;}
+  .result-tab{flex-shrink:0;padding:7px 16px;border-radius:20px;border:1.5px solid var(--line);background:#fff;font-size:13px;cursor:pointer;font-family:inherit;color:var(--navy-soft);transition:.15s;white-space:nowrap;}
+  .result-tab.active{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .result-tab.has-data{border-color:var(--gold-soft);}
+  .result-latest{background:linear-gradient(135deg,var(--navy),var(--navy-soft));border-radius:16px;padding:18px 20px;margin-bottom:14px;color:#fff;}
+  .result-latest-label{font-size:11px;color:var(--gold-soft);margin-bottom:6px;}
+  .result-latest-text{font-size:15px;font-weight:500;line-height:1.6;}
+  .result-history-label{font-size:12px;color:var(--ink-faint);margin-bottom:10px;}
+  .app{padding-bottom:90px;}
 </style>
 </head>
 <body>
@@ -355,6 +375,43 @@
     </div>
   </div>
 
+
+  <!-- ===================== SCREEN: RESULTS ===================== -->
+  <div id="screen-results" class="hidden" style="padding-bottom:80px;">
+    <div class="card" style="padding:14px 16px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+        <h2 class="serif" style="margin:0;font-size:18px;">探索結果</h2>
+        <span style="font-size:12px;color:var(--ink-faint)" id="results-username"></span>
+      </div>
+      <div class="result-tabs" id="result-tabs">
+        <button class="result-tab active" data-panel="motive">🔍 微動力</button>
+        <button class="result-tab" data-panel="choice">🧭 選擇</button>
+        <button class="result-tab" data-panel="strategy">⚡ 策略</button>
+        <button class="result-tab" data-panel="destination">⛰ 目的地</button>
+      </div>
+    </div>
+    <div class="result-panel active" id="panel-motive"></div>
+    <div class="result-panel" id="panel-choice"></div>
+    <div class="result-panel" id="panel-strategy"></div>
+    <div class="result-panel" id="panel-destination"></div>
+  </div>
+
+  <!-- ===================== 底部導航列 ===================== -->
+  <nav class="bottom-nav" id="bottom-nav">
+    <button class="nav-tab active" id="nav-home" onclick="switchNav('home')">
+      <svg class="nav-icon" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span style="font-size:10px;">練習本</span>
+    </button>
+    <button class="nav-tab" id="nav-results" onclick="switchNav('results')">
+      <svg class="nav-icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+      <span style="font-size:10px;">探索結果</span>
+    </button>
+    <button class="nav-tab" id="nav-profile" onclick="switchNav('profile')">
+      <svg class="nav-icon" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg>
+      <span style="font-size:10px;">我的檔案</span>
+    </button>
+  </nav>
+
 </div>
 
 <!-- Firebase (沿用 dark-horse-explorer 專案) -->
@@ -470,9 +527,18 @@ let latestByModule = {};    // { motive: {data, at}, choice:..., ... }
 let allRecordsByModule = { motive:[], choice:[], strategy:[], destination:[], pact:[] };
 
 function show(id){
-  ["screen-loading","screen-login","screen-dashboard","screen-module","screen-review","screen-profile"].forEach(s=>{
+  ["screen-loading","screen-login","screen-dashboard","screen-module","screen-review","screen-profile","screen-results"].forEach(s=>{
     document.getElementById(s).classList.toggle("hidden", s!==id);
   });
+  // 底部導航只在登入後顯示
+  const nav = document.getElementById('bottom-nav');
+  const showNav = !["screen-loading","screen-login"].includes(id);
+  nav.classList.toggle('visible', showNav);
+  // 同步 nav active 狀態
+  document.querySelectorAll('.nav-tab').forEach(t=>t.classList.remove('active'));
+  if(id==='screen-dashboard'||id==='screen-module'||id==='screen-review') document.getElementById('nav-home').classList.add('active');
+  if(id==='screen-results') document.getElementById('nav-results').classList.add('active');
+  if(id==='screen-profile') document.getElementById('nav-profile').classList.add('active');
 }
 
 /* =========================================================
@@ -814,6 +880,109 @@ async function callClaude(moduleKey, history){
   const json = await res.json();
   const textBlock = (json.content||[]).find(c=>c.type==='text');
   return textBlock ? textBlock.text : '（沒有收到回覆，再試一次看看）';
+}
+
+/* =========================================================
+   底部導航切換
+   ========================================================= */
+function switchNav(tab){
+  if(tab==='home') { enterDashboard(); return; }
+  if(tab==='profile') { openProfile(); return; }
+  if(tab==='results') { openResults(); return; }
+}
+
+/* =========================================================
+   探索結果分頁
+   ========================================================= */
+const RESULT_CONFIG = {
+  motive:      { label:'微動力', icon:'🔍', empty:'還沒有紀錄——先去練習本的 Step 1 走一趟吧。',      summaryFn: d => (d.motives||[]).join('
+') || '（無資料）' },
+  choice:      { label:'選擇',   icon:'🧭', empty:'還沒有紀錄——先去練習本的 Step 2 走一趟吧。',      summaryFn: d => (d.situation||'') + '
+偏好：' + (d.preferred_choice||'') },
+  strategy:    { label:'策略',   icon:'⚡', empty:'還沒有紀錄——先去練習本的 Step 3 走一趟吧。',      summaryFn: d => (d.trait||'') + '
+換個角度：' + (d.reframe||'') },
+  destination: { label:'目的地', icon:'⛰', empty:'還沒有紀錄——先去練習本的 Step 4 走一趟吧。', summaryFn: d => (d.destination||'') + '
+下一步：' + (d.next_step||'') },
+};
+
+function openResults(){
+  // 更新 tab has-data 標記
+  document.querySelectorAll('.result-tab').forEach(t=>{
+    const key = t.dataset.panel;
+    t.classList.toggle('has-data', (allRecordsByModule[key]||[]).length > 0);
+  });
+  document.getElementById('results-username').textContent = USER_NAME;
+
+  // 渲染所有 panel
+  ['motive','choice','strategy','destination'].forEach(key => renderResultPanel(key));
+
+  // tab 切換事件（只綁一次）
+  if(!document.getElementById('result-tabs').dataset.bound){
+    document.getElementById('result-tabs').dataset.bound = '1';
+    document.querySelectorAll('.result-tab').forEach(tab=>{
+      tab.addEventListener('click', ()=>{
+        document.querySelectorAll('.result-tab').forEach(t=>t.classList.remove('active'));
+        document.querySelectorAll('.result-panel').forEach(p=>p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById('panel-'+tab.dataset.panel).classList.add('active');
+      });
+    });
+  }
+
+  show('screen-results');
+}
+
+function renderResultPanel(key){
+  const panel = document.getElementById('panel-'+key);
+  const cfg = RESULT_CONFIG[key];
+  const recs = allRecordsByModule[key] || [];
+
+  if(recs.length === 0){
+    panel.innerHTML = `<div class="card"><p class="empty-note">${cfg.empty}</p></div>`;
+    return;
+  }
+
+  let html = '';
+
+  // 最新結果卡（深色高亮）
+  const latest = recs[0];
+  const latestText = cfg.summaryFn(latest.data);
+  html += `<div class="card" style="padding:0;overflow:hidden;">
+    <div class="result-latest">
+      <div class="result-latest-label">最新結果 · ${formatDate(latest.at)}</div>
+      <div class="result-latest-text">${latestText.replace(/
+/g,'<br>')}</div>
+    </div>`;
+
+  // 如果有對話紀錄，顯示展開按鈕
+  if(latest.chatLog && latest.chatLog.length > 0){
+    const logId = 'rp-latest-'+key;
+    html += `<div style="padding:12px 20px 16px;">
+      <div class="expand-hint has-log" style="cursor:pointer;" onclick="(function(el){const l=document.getElementById('${logId}');const o=l.classList.toggle('open');el.textContent=o?'▴ 收合這次的對話':'▾ 展開這次的對話';})(this)">▾ 展開這次的對話</div>
+      ${buildChatLogHTML(latest.chatLog, logId)}
+    </div>`;
+  }
+  html += '</div>';
+
+  // 歷史紀錄（第2筆以後）
+  if(recs.length > 1){
+    html += `<div class="card">
+      <div class="result-history-label">歷史紀錄（共 ${recs.length} 次）</div>`;
+    recs.slice(1).forEach((r, idx)=>{
+      const logId = 'rp-hist-'+key+'-'+idx;
+      const hasLog = r.chatLog && r.chatLog.length > 0;
+      html += `<div class="timeline-item${hasLog?' has-log':''}">
+        <div class="timeline-date">${formatDate(r.at)}</div>
+        <div class="timeline-content">
+          <div style="font-size:14px;">${cfg.summaryFn(r.data).replace(/
+/g,'<br>')}</div>
+          ${hasLog?`<div class="expand-hint" style="cursor:pointer;" onclick="(function(el){const l=document.getElementById('${logId}');const o=l.classList.toggle('open');el.textContent=o?'▴ 收合':'▾ 展開對話';})(this)">▾ 展開對話</div>${buildChatLogHTML(r.chatLog, logId)}`:''}
+        </div></div>`;
+    });
+    html += '</div>';
+  }
+
+  panel.innerHTML = html;
 }
 
 /* =========================================================
