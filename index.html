@@ -895,14 +895,10 @@ function switchNav(tab){
    探索結果分頁
    ========================================================= */
 const RESULT_CONFIG = {
-  motive:      { label:'微動力', icon:'🔍', empty:'還沒有紀錄——先去練習本的 Step 1 走一趟吧。',      summaryFn: d => (d.motives||[]).join('
-') || '（無資料）' },
-  choice:      { label:'選擇',   icon:'🧭', empty:'還沒有紀錄——先去練習本的 Step 2 走一趟吧。',      summaryFn: d => (d.situation||'') + '
-偏好：' + (d.preferred_choice||'') },
-  strategy:    { label:'策略',   icon:'⚡', empty:'還沒有紀錄——先去練習本的 Step 3 走一趟吧。',      summaryFn: d => (d.trait||'') + '
-換個角度：' + (d.reframe||'') },
-  destination: { label:'目的地', icon:'⛰', empty:'還沒有紀錄——先去練習本的 Step 4 走一趟吧。', summaryFn: d => (d.destination||'') + '
-下一步：' + (d.next_step||'') },
+  motive:      { label:'微動力', icon:'🔍', empty:'還沒有紀錄——先去練習本的 Step 1 走一趟吧。',      summaryFn: d => (d.motives||[]).join(' · ') || '（無資料）' },
+  choice:      { label:'選擇',   icon:'🧭', empty:'還沒有紀錄——先去練習本的 Step 2 走一趟吧。',      summaryFn: d => (d.situation||'') + '｜' + (d.preferred_choice||'') },
+  strategy:    { label:'策略',   icon:'⚡', empty:'還沒有紀錄——先去練習本的 Step 3 走一趟吧。',      summaryFn: d => (d.trait||'') + '｜' + (d.reframe||'') },
+  destination: { label:'目的地', icon:'⛰', empty:'還沒有紀錄——先去練習本的 Step 4 走一趟吧。', summaryFn: d => (d.destination||'') + '｜下一步：' + (d.next_step||'') },
 };
 
 function openResults(){
@@ -950,8 +946,7 @@ function renderResultPanel(key){
   html += `<div class="card" style="padding:0;overflow:hidden;">
     <div class="result-latest">
       <div class="result-latest-label">最新結果 · ${formatDate(latest.at)}</div>
-      <div class="result-latest-text">${latestText.replace(/
-/g,'<br>')}</div>
+      <div class="result-latest-text">${latestText.replace(/\n/g,'<br>')}</div>
     </div>`;
 
   // 如果有對話紀錄，顯示展開按鈕
@@ -974,8 +969,7 @@ function renderResultPanel(key){
       html += `<div class="timeline-item${hasLog?' has-log':''}">
         <div class="timeline-date">${formatDate(r.at)}</div>
         <div class="timeline-content">
-          <div style="font-size:14px;">${cfg.summaryFn(r.data).replace(/
-/g,'<br>')}</div>
+          <div style="font-size:14px;">${cfg.summaryFn(r.data).replace(/\n/g,'<br>')}</div>
           ${hasLog?`<div class="expand-hint" style="cursor:pointer;" onclick="(function(el){const l=document.getElementById('${logId}');const o=l.classList.toggle('open');el.textContent=o?'▴ 收合':'▾ 展開對話';})(this)">▾ 展開對話</div>${buildChatLogHTML(r.chatLog, logId)}`:''}
         </div></div>`;
     });
@@ -1141,16 +1135,43 @@ document.getElementById('btn-save-pact').addEventListener('click', async ()=>{
    ========================================================= */
 (function init(){
   loadIdentity();
-  const saved = localStorage.getItem('bh_identity');
-  if(saved){
-    try{
-      const { name, bday } = JSON.parse(saved);
-      USER_NAME = name; USER_ID = name + bday;
-      enterDashboard();
-      return;
-    }catch(e){}
+
+  // 等 Firebase 完全就緒後才啟動（最多等 5 秒，超時直接顯示登入）
+  let tried = false;
+  function tryStart(){
+    if(tried) return;
+    tried = true;
+    try {
+      const saved = localStorage.getItem('bh_identity');
+      if(saved){
+        const { name, bday } = JSON.parse(saved);
+        USER_NAME = name; USER_ID = name + bday;
+        enterDashboard();
+        return;
+      }
+    } catch(e) {
+      console.warn('localStorage error:', e);
+    }
+    show('screen-login');
   }
-  show('screen-login');
+
+  // Firebase compat 載入完成後才能用 db
+  // 用 firebase.app() 確認初始化完成
+  let attempts = 0;
+  const checkFirebase = setInterval(()=>{
+    attempts++;
+    try {
+      firebase.app(); // 如果沒初始化會 throw
+      db.collection; // 確認 firestore 可用
+      clearInterval(checkFirebase);
+      tryStart();
+    } catch(e) {
+      if(attempts > 50){ // 5 秒後放棄，直接顯示登入
+        clearInterval(checkFirebase);
+        show('screen-login');
+      }
+    }
+  }, 100);
 })();
 </script>
 </body>
