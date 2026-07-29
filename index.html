@@ -276,6 +276,15 @@
       <div class="chevron">›</div>
     </div>
 
+    <div class="module-card" data-module="profile" style="background:linear-gradient(135deg,#2E3B4E,#1B2430);margin-bottom:8px;">
+      <div class="module-icon" style="background:rgba(196,149,58,0.25);"><svg viewBox="0 0 24 24" fill="none" stroke="#C4953A" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+      <div class="module-body">
+        <p class="module-title" style="color:#fff;">📋 我的黑馬檔案</p>
+        <p class="module-sub" style="color:#B8C2CC;">所有探索紀錄的個人報告，隨時回顧你的成長軌跡</p>
+      </div>
+      <div class="chevron" style="color:#B8C2CC;">›</div>
+    </div>
+
     <div class="module-card" data-module="review" style="background:var(--navy);">
       <div class="module-icon" style="background:var(--gold-soft);"><svg viewBox="0 0 24 24" fill="none" stroke="#1B2430" stroke-width="2"><path d="M9 11l3 3L22 4M2 12l3 3M12 22a10 10 0 1 0 0-20" style="display:none"/><circle cx="12" cy="12" r="9"/><path d="M9 12l2 2 4-4"/></svg></div>
       <div class="module-body">
@@ -330,6 +339,19 @@
       <input type="text" id="pact-who" placeholder="例如：楊奕虹 / 讀書會夥伴">
       <button class="btn btn-gold" id="btn-save-pact" style="margin-top:6px;">簽署並儲存</button>
       <p class="empty-note" id="pact-saved-note" style="display:none;">已儲存 ✓ 祝你這個月順利實踐</p>
+    </div>
+  </div>
+
+  <!-- ===================== SCREEN: PROFILE ===================== -->
+  <div id="screen-profile" class="hidden">
+    <div class="card">
+      <span class="back" id="btn-back-dash3" style="cursor:pointer;color:var(--ink-faint);font-size:13px;">← 回到練習本</span>
+      <h2 class="serif" style="margin-top:14px;">📋 我的黑馬檔案</h2>
+      <p class="module-sub" id="profile-subtitle">所有探索紀錄的完整報告</p>
+    </div>
+    <div id="profile-body"></div>
+    <div class="card" style="text-align:center;">
+      <button class="btn btn-ghost" id="btn-print-profile" style="width:auto;padding:10px 24px;font-size:14px;">列印 / 儲存這份報告</button>
     </div>
   </div>
 
@@ -445,10 +467,10 @@ let currentModuleKey = null;
 let chatHistory = [];       // [{role,content}]
 let pendingSummary = null;  // 解析出的 SUMMARY 物件，等待使用者按下確認儲存
 let latestByModule = {};    // { motive: {data, at}, choice:..., ... }
-let allRecordsByModule = { motive:[], choice:[], strategy:[], destination:[] };
+let allRecordsByModule = { motive:[], choice:[], strategy:[], destination:[], pact:[] };
 
 function show(id){
-  ["screen-loading","screen-login","screen-dashboard","screen-module","screen-review"].forEach(s=>{
+  ["screen-loading","screen-login","screen-dashboard","screen-module","screen-review","screen-profile"].forEach(s=>{
     document.getElementById(s).classList.toggle("hidden", s!==id);
   });
 }
@@ -508,22 +530,25 @@ document.querySelectorAll('.module-card').forEach(card=>{
   card.addEventListener('click', ()=>{
     const key = card.dataset.module;
     if(key === 'review'){ openReview(); }
+    else if(key === 'profile'){ openProfile(); }
     else { openModule(key); }
   });
 });
 document.getElementById('btn-back-dash').addEventListener('click', enterDashboard);
 document.getElementById('btn-back-dash2').addEventListener('click', enterDashboard);
+document.getElementById('btn-back-dash3').addEventListener('click', enterDashboard);
+document.getElementById('btn-print-profile').addEventListener('click', ()=>{ window.print(); });
 
 /* =========================================================
    Firestore 存取
    ========================================================= */
 async function loadAllRecords(){
-  allRecordsByModule = { motive:[], choice:[], strategy:[], destination:[] };
+  allRecordsByModule = { motive:[], choice:[], strategy:[], destination:[], pact:[] };
   try{
     const snap = await db.collection(COLLECTION).where('userId','==',USER_ID).get();
     snap.forEach(doc=>{
       const d = doc.data();
-      if(allRecordsByModule[d.moduleKey]){
+      if(d.moduleKey && allRecordsByModule[d.moduleKey] !== undefined){
         let chatLog = [];
         try { chatLog = d.chatLog ? JSON.parse(d.chatLog) : []; } catch(e2) {}
         allRecordsByModule[d.moduleKey].push({ id:doc.id, data:d.data, at:d.createdAtMillis||0, chatLog });
@@ -586,10 +611,39 @@ function openModule(key){
   document.getElementById('summary-zone').innerHTML = '';
   document.getElementById('chat-input-row').style.display = 'flex';
   renderHistory(key);
-  addBubble('ai', mod.opener);
-  chatHistory.push({role:'assistant', content: mod.opener});
+
+  // 如果有上次紀錄，AI 主動提到並引導
+  const recs = allRecordsByModule[key] || [];
+  let opener = mod.opener;
+  if(recs.length > 0){
+    const last = recs[0];
+    const lastLine = summaryToLine(key, last.data).replace(/<[^>]+>/g,'');
+    const date = formatDate(last.at);
+    opener = buildReturnOpener(key, lastLine, date, recs.length);
+  }
+
+  addBubble('ai', opener);
+  chatHistory.push({role:'assistant', content: opener});
   show('screen-module');
   document.getElementById('chat-input').focus();
+}
+
+function buildReturnOpener(key, lastLine, date, count){
+  const greets = {
+    motive: `歡迎回來！上次（${date}）你發現的微動力是：「${lastLine}」。這是你第 ${count} 次探索這個主題了。
+
+今天想從哪個方向繼續？可以繼續深挖同一條線索，也可以帶一個全新的評判對象進來試試。`,
+    choice: `歡迎回來！上次（${date}）你看的是：「${lastLine}」。
+
+今天想繼續聊這件事，還是帶一個新的選擇進來？`,
+    strategy: `歡迎回來！上次（${date}）你探索的是：「${lastLine}」。
+
+今天想繼續這條線，還是換一個特質來試試？`,
+    destination: `歡迎回來！上次（${date}）你說的是：「${lastLine}」。
+
+那個下一步有沒有機會去試試？或者今天想聊一個新的目的地？`
+  };
+  return greets[key] || `歡迎回來！上次（${date}）的紀錄是：「${lastLine}」。今天想繼續嗎？`;
 }
 
 function buildChatLogHTML(chatLog, id){
@@ -760,6 +814,103 @@ async function callClaude(moduleKey, history){
   const json = await res.json();
   const textBlock = (json.content||[]).find(c=>c.type==='text');
   return textBlock ? textBlock.text : '（沒有收到回覆，再試一次看看）';
+}
+
+/* =========================================================
+   我的黑馬檔案
+   ========================================================= */
+function openProfile(){
+  const body = document.getElementById('profile-body');
+  body.innerHTML = '';
+  const sub = document.getElementById('profile-subtitle');
+  sub.textContent = USER_NAME + ' 的黑馬探索紀錄';
+
+  const labels = { motive:'Step 1 · 微動力', choice:'Step 2 · 選擇', strategy:'Step 3 · 策略', destination:'Step 4 · 目的地' };
+  const icons = { motive:'🔍', choice:'🧭', strategy:'⚡', destination:'⛰' };
+
+  // 統計總覽
+  const total = MODULE_ORDER.reduce((s,k)=> s + (allRecordsByModule[k]||[]).length, 0);
+  const done = MODULE_ORDER.filter(k=>(allRecordsByModule[k]||[]).length > 0).length;
+  const summaryCard = document.createElement('div');
+  summaryCard.className = 'card';
+  summaryCard.style.cssText = 'background:linear-gradient(135deg,#1B2430,#2E3B4E);color:#fff;';
+  summaryCard.innerHTML = `
+    <div style="display:flex;justify-content:space-around;text-align:center;padding:8px 0;">
+      <div><div style="font-size:28px;font-weight:700;color:#C4953A;">${done}</div><div style="font-size:12px;color:#B8C2CC;">已探索步驟</div></div>
+      <div><div style="font-size:28px;font-weight:700;color:#C4953A;">${total}</div><div style="font-size:12px;color:#B8C2CC;">練習總次數</div></div>
+      <div><div style="font-size:28px;font-weight:700;color:#C4953A;">${done===4?'✓':'…'}</div><div style="font-size:12px;color:#B8C2CC;">${done===4?'四步驟完成':'持續探索中'}</div></div>
+    </div>`;
+  body.appendChild(summaryCard);
+
+  // 每個 Step 的完整紀錄
+  MODULE_ORDER.forEach(key=>{
+    const recs = allRecordsByModule[key] || [];
+    const card = document.createElement('div');
+    card.className = 'card';
+    let html = `<h3 style="margin:0 0 14px;font-size:16px;">${icons[key]} ${labels[key]}</h3>`;
+
+    if(recs.length===0){
+      html += '<p class="empty-note">還沒有紀錄，點左上角回去練習吧。</p>';
+    } else {
+      // 最新結果高亮
+      const latest = recs[0];
+      html += `<div style="background:var(--mint-deep);border-radius:12px;padding:14px 16px;margin-bottom:14px;">
+        <div style="font-size:11px;color:var(--ink-faint);margin-bottom:6px;">最新結果 · ${formatDate(latest.at)}</div>
+        <div style="font-size:14.5px;font-weight:500;">${summaryToLine(key, latest.data)}</div>
+      </div>`;
+
+      // 所有歷史（可展開）
+      if(recs.length > 1){
+        html += `<div style="font-size:12px;color:var(--ink-faint);margin-bottom:8px;">歷史紀錄（共 ${recs.length} 次）</div>`;
+      }
+      recs.forEach((r, idx)=>{
+        const logId = 'pf-'+key+'-'+idx;
+        const hasLog = r.chatLog && r.chatLog.length > 0;
+        if(idx === 0 && recs.length > 1){
+          // 最新的已經顯示在上面了，但還是顯示對話展開
+          if(hasLog){
+            html += `<div class="timeline-item has-log" onclick="(function(el){const l=document.getElementById('${logId}');const o=l.classList.toggle('open');el.querySelector('.expand-hint').textContent=o?'▴ 收合對話':'▾ 展開對話';})(this)" style="padding-top:0;border-bottom:1px solid var(--line);padding-bottom:10px;margin-bottom:4px;">
+              <div class="timeline-date">${formatDate(r.at)}</div>
+              <div class="timeline-content">
+                <div class="expand-hint">▾ 展開對話</div>
+                ${buildChatLogHTML(r.chatLog, logId)}
+              </div></div>`;
+          }
+        } else if(idx > 0) {
+          html += `<div class="timeline-item${hasLog?' has-log':''}" ${hasLog?`onclick="(function(el){const l=document.getElementById('${logId}');const o=l.classList.toggle('open');el.querySelector('.expand-hint').textContent=o?'▴ 收合':'▾ 展開對話';})(this)"`:''}>
+            <div class="timeline-date">${formatDate(r.at)}</div>
+            <div class="timeline-content">
+              ${summaryToLine(key, r.data)}
+              ${hasLog?'<div class="expand-hint">▾ 展開對話</div>':''}
+              ${hasLog?buildChatLogHTML(r.chatLog, logId):''}
+            </div></div>`;
+        }
+      });
+    }
+    card.innerHTML = html;
+    body.appendChild(card);
+  });
+
+  // 黑馬協定紀錄
+  const pactRecs = allRecordsByModule['pact'] || [];
+  if(pactRecs.length > 0){
+    const pactCard = document.createElement('div');
+    pactCard.className = 'card';
+    let ph = '<h3 style="margin:0 0 12px;font-size:16px;">📝 我的行動承諾</h3>';
+    pactRecs.forEach(r=>{
+      ph += `<div class="timeline-item">
+        <div class="timeline-date">${formatDate(r.at)}</div>
+        <div class="timeline-content">
+          ${r.data.motive ? '<b>微動力：</b>'+r.data.motive+'<br>' : ''}
+          <b>行動：</b>${r.data.step||''}
+          ${r.data.who ? '<br><b>監督者：</b>'+r.data.who : ''}
+        </div></div>`;
+    });
+    pactCard.innerHTML = ph;
+    body.appendChild(pactCard);
+  }
+
+  show('screen-profile');
 }
 
 /* =========================================================
