@@ -577,7 +577,11 @@ document.getElementById('btn-logout').addEventListener('click', ()=>{
 
 async function enterDashboard(){
   show('screen-loading');
+  console.log('[enterDashboard] USER_ID:', USER_ID, 'USER_NAME:', USER_NAME);
   await loadAllRecords();
+  // 診斷：顯示讀取到的記錄數
+  const totalRecs = MODULE_ORDER.reduce((s,k)=>s+(allRecordsByModule[k]||[]).length,0);
+  console.log('[enterDashboard] 總讀取紀錄數:', totalRecs);
   document.getElementById('dash-name').textContent = USER_NAME;
   MODULE_ORDER.forEach(key=>{
     const recs = allRecordsByModule[key] || [];
@@ -611,9 +615,12 @@ document.getElementById('btn-print-profile').addEventListener('click', ()=>{ win
 async function loadAllRecords(){
   allRecordsByModule = { motive:[], choice:[], strategy:[], destination:[], pact:[] };
   try{
+    console.log('[loadAllRecords] 查詢 userId:', USER_ID, 'collection:', COLLECTION);
     const snap = await db.collection(COLLECTION).where('userId','==',USER_ID).get();
+    console.log('[loadAllRecords] 取得', snap.size, '筆文件');
     snap.forEach(doc=>{
       const d = doc.data();
+      console.log('[loadAllRecords] 文件:', doc.id, 'moduleKey:', d.moduleKey, 'data:', d.data);
       if(d.moduleKey && allRecordsByModule[d.moduleKey] !== undefined){
         let chatLog = [];
         try { chatLog = d.chatLog ? JSON.parse(d.chatLog) : []; } catch(e2) {}
@@ -621,13 +628,20 @@ async function loadAllRecords(){
       }
     });
     MODULE_ORDER.forEach(k=> allRecordsByModule[k].sort((a,b)=> b.at - a.at));
-  }catch(e){ console.warn('load records failed', e); }
+    console.log('[loadAllRecords] 完成:', JSON.stringify(Object.fromEntries(MODULE_ORDER.map(k=>[k, allRecordsByModule[k].length]))));
+  }catch(e){
+    console.error('[loadAllRecords] 失敗:', e.code, e.message);
+    // 如果是權限錯誤，顯示提示
+    if(e.code === 'permission-denied'){
+      console.error('[Firestore] permission-denied - check rules for bookclub_practice');
+    }
+  }
 }
 
 async function saveRecord(moduleKey, data){
   const now = Date.now();
   try{
-    await db.collection(COLLECTION).add({
+    const ref = await db.collection(COLLECTION).add({
       userId: USER_ID,
       userName: USER_NAME,
       moduleKey,
@@ -636,7 +650,13 @@ async function saveRecord(moduleKey, data){
       createdAtMillis: now,
       createdAt: firebase.firestore.FieldValue.serverTimestamp()
     });
-  }catch(e){ console.warn('save failed', e); }
+    console.log('[saveRecord] 儲存成功 docId:', ref.id, 'moduleKey:', moduleKey, 'userId:', USER_ID);
+  }catch(e){
+    console.error('[saveRecord] 儲存失敗:', e.code, e.message);
+    if(e.code === 'permission-denied'){
+      console.error('Firestore permission-denied on write. Check rules for bookclub_practice');
+    }
+  }
   allRecordsByModule[moduleKey] = allRecordsByModule[moduleKey] || [];
   allRecordsByModule[moduleKey].unshift({ data, at: now, chatLog: chatHistory });
 }
